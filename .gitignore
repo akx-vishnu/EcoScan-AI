@@ -32,7 +32,5 @@ yarn-error.log*
 .vscode/
 .idea/
 
-# Uploads
-backend/flask_app/uploads/*
-!backend/flask_app/uploads/.gitkeep
-start_ecoscan_dev.bat
+.env
+.pytest_cache/

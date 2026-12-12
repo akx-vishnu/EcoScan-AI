@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { MessageSquare, X, Send } from 'lucide-react';
 import { chatWithAI } from '../../api/client';
 
-const ChatbotWidget = ({ context }) => {
+const ChatbotWidget = ({ scanId }) => {
     const [isOpen, setIsOpen] = useState(false);
     const [query, setQuery] = useState('');
     const [history, setHistory] = useState([]);
@@ -24,7 +24,7 @@ const ChatbotWidget = ({ context }) => {
         setHistory(prev => [...prev, { sender: 'user', text: userMsg }]);
         setIsTyping(true);
 
-        const response = await chatWithAI(userMsg, context);
+        const response = await chatWithAI(userMsg, scanId);
 
         setIsTyping(false);
         setHistory(prev => [...prev, { sender: 'ai', text: response }]);
@@ -64,7 +64,7 @@ const ChatbotWidget = ({ context }) => {
                     position: 'fixed',
                     bottom: '90px',
                     right: '20px',
-                    width: '320px',
+                    width: 'min(320px, calc(100vw - 40px))',
                     height: '450px',
                     maxHeight: '80vh',
                     backgroundColor: '#1E1E1E',

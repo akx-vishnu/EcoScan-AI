@@ -1,0 +1,11 @@
+**/.git
+**/node_modules
+**/dist
+**/__pycache__
+**/.env
+**/*.env
+**/*.db
+instance
+backend/flask_app/instance
+backend/flask_app/uploads
+venv

@@ -18,10 +18,8 @@ api.interceptors.response.use(
 export const checkAuthStatus = async () => {
     try {
         const response = await api.get('/api/profile');
-        console.log('Auth check successful:', response.data);
         return true;
     } catch (error) {
-        console.log('Auth check failed:', error.response?.status);
         return false;
     }
 };
@@ -32,10 +30,8 @@ export const loginUser = async (username, password) => {
         const response = await api.post('/api/login', { username, password }, {
             headers: { 'Content-Type': 'application/json' }
         });
-        console.log('Login response:', response.data);
         return response.data;
     } catch (error) {
-        console.log('Login error:', error);
         return {
             success: false,
             message: error.response?.data?.message || error.message || 'Network error occurred'
@@ -48,10 +44,8 @@ export const signupUser = async (username, email, password) => {
         const response = await api.post('/api/signup', { username, email, password }, {
             headers: { 'Content-Type': 'application/json' }
         });
-        console.log('Signup response:', response.data);
         return response.data;
     } catch (error) {
-        console.log('Signup error:', error);
         let message = error.response?.data?.message || error.message || 'Network error occurred';
 
         // Append validation details if available
@@ -72,10 +66,8 @@ export const signupUser = async (username, email, password) => {
 export const logoutUser = async () => {
     try {
         await api.post('/api/logout');
-        console.log('Logout successful');
         return true;
     } catch (error) {
-        console.log('Logout error:', error);
         return false;
     }
 };
@@ -91,45 +83,39 @@ export const scanProduct = async (imageFile) => {
                 'Content-Type': 'multipart/form-data',
             }
         });
-        console.log('Scan submission response:', response.data);
 
         // Status 202 means Accepted/Async
         if (response.status === 202 && response.data.task_id) {
             const taskId = response.data.task_id;
-            console.log(`Polling for task ${taskId}...`);
 
-            // 2. Poll for Completion
-            return new Promise((resolve, reject) => {
-                const checkStatus = async () => {
-                    try {
-                        const taskRes = await api.get(`/api/tasks/${taskId}`);
-                        const taskData = taskRes.data.data;
-                        console.log('Task status:', taskData.status);
-
-                        if (taskData.status === 'COMPLETED') {
-                            resolve({ success: true, data: taskData.result });
-                        } else if (taskData.status === 'FAILED') {
-                            resolve({ success: false, message: taskData.error || 'Scan analysis failed' });
-                        } else {
-                            // Still processing, check again in 2s
-                            setTimeout(checkStatus, 2000);
-                        }
-                    } catch (e) {
-                        console.error('Polling error:', e);
-                        resolve({ success: false, message: 'Lost connection to scan task' });
+            // 2. Poll for completion, riding out brief network errors
+            const deadline = Date.now() + 5 * 60 * 1000;
+            let errors = 0;
+            while (Date.now() < deadline) {
+                try {
+                    const { data } = await api.get(`/api/tasks/${taskId}`);
+                    errors = 0;
+                    if (data.data.status === 'COMPLETED') return { success: true, data: data.data.result };
+                    if (data.data.status === 'FAILED') {
+                        return { success: false, message: data.data.error || 'Scan analysis failed' };
                     }
-                };
-                checkStatus();
-            });
+                } catch {
+                    if (++errors >= 5) return { success: false, message: 'Lost connection to scan task' };
+                }
+                await new Promise((resolve) => setTimeout(resolve, 2000));
+            }
+            return { success: false, message: 'The scan is taking too long. Check History later.' };
         }
 
         // Fallback for immediate response (if logic changes back)
         return response.data;
 
     } catch (error) {
-        console.log('Scan error:', error);
         if (error.response?.status === 401) {
             return { success: false, message: 'Please log in to scan products.' };
+        }
+        if (error.response?.data?.message) {
+            return { success: false, message: error.response.data.message };
         }
         if (error.response?.status === 500) {
             return { success: false, message: 'Server error. Please try again later.' };
@@ -141,10 +127,8 @@ export const scanProduct = async (imageFile) => {
 export const getProfile = async () => {
     try {
         const response = await api.get('/api/profile');
-        console.log('Profile fetch successful:', response.data);
         return response.data;
     } catch (error) {
-        console.log('Profile fetch error:', error);
         return null;
     }
 };
@@ -156,10 +140,8 @@ export const updateProfile = async (profileData) => {
                 'Content-Type': 'application/json'
             }
         });
-        console.log('Profile update successful:', response.data);
         return response.data;
     } catch (error) {
-        console.log('Profile update error:', error);
         let message = error.message || 'Update failed';
 
         // Append validation details if available
@@ -176,28 +158,24 @@ export const updateProfile = async (profileData) => {
     }
 };
 
-export const chatWithAI = async (query, context) => {
+export const chatWithAI = async (query, scanId) => {
     try {
-        const response = await api.post('/api/chat', { query, context }, {
+        const response = await api.post('/api/chat', { query, scan_id: scanId }, {
             headers: {
                 'Content-Type': 'application/json'
             }
         });
-        console.log('Chat response:', response.data);
         return response.data.response;
     } catch (error) {
-        console.log('Chat error:', error);
-        return "Sorry, I couldn't reach the AI.";
+        return error.response?.data?.message || "Sorry, I couldn't reach the AI.";
     }
 };
 
 export const getHistory = async () => {
     try {
         const response = await api.get('/api/history');
-        console.log('History fetch successful:', response.data);
         return response.data;
     } catch (error) {
-        console.log('History fetch error:', error);
         return { success: false, data: [] };
     }
 };
@@ -205,10 +183,8 @@ export const getHistory = async () => {
 export const clearHistory = async () => {
     try {
         const response = await api.post('/api/history/clear');
-        console.log('History clear successful:', response.data);
         return response.data;
     } catch (error) {
-        console.log('History clear error:', error);
         return { success: false, message: 'Failed to clear history' };
     }
 };

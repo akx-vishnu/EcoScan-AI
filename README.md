@@ -14,116 +14,52 @@ EcoScan AI is an intelligent food analysis application designed to help users ma
 
 ## 🛠 Tech Stack
 
-### Backend
-- **Flask**: Main application logic, user authentication, and history management.
-- **FastAPI**: Dedicated microservice for high-performance OCR processing.
-- **SQLAlchemy**: Database ORM for SQLite.
-- **Groq (Llama-3.3-70b)**: Advanced AI model for ingredient analysis, risk assessment, and chat.
-- **Tesseract OCR**: Optical Character Recognition engine for reading text from product images.
-- **Google Generative AI (Gemini)**: (Optional/Alternative) Integration capability.
+- **Backend**: Flask, SQLAlchemy (SQLite locally, Postgres in production), Tesseract OCR, Groq (`openai/gpt-oss-120b`)
+- **Frontend**: React, Vite, Framer Motion, Lucide, Axios
+- **Deployment**: one Docker container that serves the API and the built React app
 
-### Frontend
-- **React**: Modern UI library for building interactive interfaces.
-- **Vite**: Fast build tool and development server.
-- **Framer Motion**: Smooth animations and fluid transitions.
-- **Lucide React**: Clean and consistent icon set.
-- **Axios**: HTTP client for API requests.
+## ⚙️ Local setup
 
-## ⚙️ Installation & Setup
+You need Python 3.10+, Node.js 18+ and [Tesseract OCR](https://github.com/UB-Mannheim/tesseract/wiki).
 
-### Prerequisites
-- **Python 3.8+**
-- **Node.js & npm**
-- **Tesseract OCR**: You MUST have Tesseract OCR installed on your system.
-  - [Download for Windows](https://github.com/UB-Mannheim/tesseract/wiki)
-  - [Installation Guide](https://tesseract-ocr.github.io/tessdoc/Installation.html)
-  - **IMPORTANT**: Note the installation path (e.g., `C:\Program Files\Tesseract-OCR\tesseract.exe`).
-
-### 1. Clone the Repository
 ```bash
-git clone <repository-url>
-cd EcoScan-AI
+python -m venv venv
+venv\Scripts\activate          # macOS/Linux: source venv/bin/activate
+pip install -r requirements.txt
 ```
 
-### 2. Backend Setup
+Create `backend/flask_app/.env`:
 
-The backend consists of two services: the main Flask app and the FastAPI OCR service.
-
-#### Main Backend (Flask) & Dependencies
-
-1. Create a virtual environment:
-   ```bash
-   python -m venv venv
-   # Activate it:
-   # Windows:
-   venv\Scripts\activate
-   # Mac/Linux:
-   source venv/bin/activate
-   ```
-
-2. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-#### ⚠️ Configuration (Crucial Step)
-
-This project uses `.env` files for configuration to ensure security and flexibility. You **MUST** create these files in the respective directories before running the application.
-
-1. **Backend Flask App (`backend/flask_app/.env`)**:
-   Create a file named `.env` in `backend/flask_app` and add the following:
-   ```env
-   GROQ_API_KEY=gsk_your_actual_groq_api_key_here
-   FLASK_SECRET_KEY=your_secure_random_string
-   ```
-   *Get your API key from [Groq Console](https://console.groq.com/keys).*
-
-2. **OCR Service (`backend/fastapi_ocr/.env`)**:
-   Create a file named `.env` in `backend/fastapi_ocr` and add the following:
-   ```env
-   # Update this path to match your Tesseract installation
-   TESSERACT_CMD=C:\Program Files\Tesseract-OCR\tesseract.exe
-   ```
-
-#### Running the Services
-
-You need to run **both** the Flask app and the FastAPI service in separate terminals.
-
-**Terminal 1: Start Flask App**
-```bash
-# Activate venv if not already active
-venv\Scripts\activate
-cd backend/flask_app
-python app.py
+```env
+GROQ_API_KEY=your_groq_key
+FLASK_SECRET_KEY=a_long_random_string
+# Only if Tesseract is not on PATH or in the default Windows location
+# TESSERACT_CMD=C:\path\to\tesseract.exe
 ```
-*Runs on `http://localhost:5000`*
 
-**Terminal 2: Start OCR Service (FastAPI)**
+Run the API and the frontend in two terminals:
+
 ```bash
-# Activate venv if not already active
-venv\Scripts\activate
-cd backend/fastapi_ocr
-uvicorn main:app --reload --port 8000
+python backend/flask_app/app.py                      # http://localhost:5000
+cd frontend-react && npm install && npm run dev      # http://localhost:5173
 ```
-*Runs on `http://localhost:8000`*
 
-### 3. Frontend Setup
+Tests: `pip install pytest && pytest tests`
 
-**Terminal 3: Start React App**
-```bash
-cd frontend-react
-npm install
-npm run dev
-```
-*Runs on `http://localhost:5173`*
+## 🚀 Deploy on Render
+
+1. In Render choose **New → Blueprint** and pick this repository (`render.yaml` does the rest).
+2. Set `GROQ_API_KEY`, and `DATABASE_URL` to a Postgres connection string such as one from [Neon](https://neon.tech).
+   Without `DATABASE_URL` the app runs on SQLite and loses all data on every restart.
+3. The free plan sleeps when idle. To reduce cold starts, point an uptime monitor at `/healthz`.
 
 ## 📖 Usage
 
-1. **Sign Up/Login**: Create an account to save your preferences.
-2. **Set Preferences**: Go to Profile to set allergies, diets, and health conditions.
-3. **Scan**: Upload a product image to the "Scan" tab.
-4. **Review**: Check the Health & Eco scores, benefits, and warnings.
-5. **Chat**: Use the chatbot to ask specifics about the product.
+1. Sign up and set your allergies, diet and health conditions in **Profile**.
+2. **Scan** a photo of the ingredients label.
+3. Review the health and eco scores and warnings, and ask the chatbot follow-up questions.
+
+> Results come from OCR and AI and can be wrong. Always check the physical label, especially for allergies.
 
 ---
 *Built for a healthier you and a greener planet.* 🌍

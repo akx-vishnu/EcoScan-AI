@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react';
-import { useLocation, useNavigate, Link } from 'react-router-dom';
+import React from 'react';
+import { useLocation, Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import ProductHeader from '../components/Results/ProductHeader';
 import Verdict from '../components/Results/Verdict';
@@ -15,18 +15,7 @@ import Footer from '../components/Footer';
 
 const Results = () => {
     const location = useLocation();
-    const navigate = useNavigate();
     const { result } = location.state || {};
-
-    useEffect(() => {
-        if (!result) {
-            console.warn("No result data found in location.state");
-        }
-        if (result) {
-            console.log("Full Result Data:", result);
-            console.log("Product Image URL:", result.productImage);
-        }
-    }, [result, navigate]);
 
     if (!result) {
         return (
@@ -46,7 +35,7 @@ const Results = () => {
         structureData,
         benefits,
         notes,
-        context,
+        scanId,
         userPreferences,
         detectedAllergens,
         productImage
@@ -93,7 +82,7 @@ const Results = () => {
                 <p>EcoScan AI Beta</p>
             </div>
 
-            <ChatbotWidget context={context} />
+            <ChatbotWidget scanId={scanId} />
         </div>
     );
 };

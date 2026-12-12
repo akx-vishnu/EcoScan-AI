@@ -50,3 +50,19 @@ const createImage = (url) =>
         image.setAttribute('crossOrigin', 'anonymous');
         image.src = url;
     });
+
+export const shrinkImage = async (src, maxSide = 2000) => {
+    const image = await createImage(src);
+    const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(image.width * scale);
+    canvas.height = Math.round(image.height * scale);
+    const ctx = canvas.getContext('2d');
+    // JPEG has no transparency, so paint white behind transparent uploads.
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return new Promise((resolve, reject) => {
+        canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Canvas is empty'))), 'image/jpeg', 0.9);
+    });
+};

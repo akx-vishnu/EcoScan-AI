@@ -6,7 +6,7 @@ import AnimatedCard from '../components/AnimatedCard';
 import Loader from '../components/Loader';
 import { Camera, Upload, Repeat, CheckCircle, Crop as CropIcon } from 'lucide-react';
 import Cropper from 'react-easy-crop';
-import { getCroppedImg } from '../utils/cropUtils';
+import { getCroppedImg, shrinkImage } from '../utils/cropUtils';
 import '../styles/Scan.css';
 
 const Scan = () => {
@@ -88,20 +88,8 @@ const Scan = () => {
         setIsScanning(true);
 
         try {
-            let file;
-            if (scanBlob) {
-                file = new File([scanBlob], "scan.jpg", { type: "image/jpeg" });
-            } else if (imgSrc && imgSrc.startsWith("data:")) {
-                // Handle base64 (e.g. from camera capture without crop)
-                const res = await fetch(imgSrc);
-                const blob = await res.blob();
-                file = new File([blob], "scan.jpg", { type: "image/jpeg" });
-            } else {
-                // Fallback for uploaded file if not cropped (though logic suggests it sets imgSrc to dataURL)
-                const res = await fetch(imgSrc);
-                const blob = await res.blob();
-                file = new File([blob], "scan.jpg", { type: "image/jpeg" });
-            }
+            const blob = await shrinkImage(scanBlob ? URL.createObjectURL(scanBlob) : imgSrc);
+            const file = new File([blob], "scan.jpg", { type: "image/jpeg" });
 
             const result = await scanProduct(file);
 

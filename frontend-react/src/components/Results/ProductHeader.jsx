@@ -29,9 +29,7 @@ const ProductHeader = ({ product, structureData }) => {
                         src={product.image}
                         alt={name}
                         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                        onLoad={() => console.log("Image loaded successfully:", product.image)}
                         onError={(e) => {
-                            console.error("Image failed to load:", product.image);
                             e.target.style.display = 'none';
                             e.target.nextSibling.style.display = 'block';
                         }}

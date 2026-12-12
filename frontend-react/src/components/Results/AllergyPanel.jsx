@@ -5,8 +5,8 @@ const AllergyPanel = ({ allergens, preferences }) => {
     // preferences: { allergies: "peanuts, gluten", dietType: "vegan", etc. }
     // allergens: List of allergens detected in product (mocked or parsed)
 
-    const userAllergies = preferences?.allergies ? preferences.allergies.toLowerCase().split(',').map(s => s.trim()) : [];
-    const dietType = preferences?.dietType || 'general';
+    const userAllergies = preferences?.allergies ? preferences.allergies.toLowerCase().split(/[,;\n]+/).map(s => s.trim()).filter(Boolean) : [];
+    const dietType = preferences?.diet_type || 'general';
 
     // Check for conflicts
     const conflicts = [];
@@ -39,7 +39,7 @@ const AllergyPanel = ({ allergens, preferences }) => {
                         <ShieldCheck size={32} />
                         <div>
                             <div style={{ fontWeight: 'bold' }}>Fits your profile</div>
-                            <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>No allergens detected for {dietType} diet.</div>
+                            <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>None of your listed allergens were found. Always check the label.</div>
                         </div>
                     </div>
                 ) : (

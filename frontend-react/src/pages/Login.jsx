@@ -20,11 +20,9 @@ const Login = ({ setIsAuthenticated, handleLogin }) => {
 
         if (result.success) {
             setIsAuthenticated(true);
-            console.log('Login successful, navigating to home');
             navigate('/');
         } else {
             setError(result.message);
-            console.error('Login failed:', result.message);
         }
     };
 

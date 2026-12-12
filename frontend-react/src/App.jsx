@@ -22,9 +22,7 @@ function App() {
             try {
                 const isAuth = await checkAuthStatus();
                 setIsAuthenticated(isAuth);
-                console.log('Initial auth check:', isAuth);
             } catch (e) {
-                console.error('Initial auth check error:', e);
                 setIsAuthenticated(false);
             } finally {
                 setLoading(false);
@@ -42,7 +40,6 @@ function App() {
             // Immediately verify auth after login to refresh state
             const isAuth = await checkAuthStatus();
             setIsAuthenticated(isAuth);
-            console.log('Post-login auth check:', isAuth);
             return { success: true };
         } else {
             return { success: false, message: result.message };
