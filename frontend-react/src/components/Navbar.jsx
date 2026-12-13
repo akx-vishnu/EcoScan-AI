@@ -1,12 +1,21 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { logoutUser } from '../api/client';
-import { Menu, X, User, LogOut, ScanLine } from 'lucide-react';
+import { Menu, X, User, LogOut, ScanLine, History } from 'lucide-react';
 import ThemeToggle from './ThemeToggle';
+
+const LINKS = [
+    { to: '/scan', label: 'Scan', Icon: ScanLine },
+    { to: '/history', label: 'History', Icon: History },
+    { to: '/profile', label: 'Profile', Icon: User },
+];
 
 const Navbar = ({ isAuthenticated, setIsAuthenticated }) => {
     const [isOpen, setIsOpen] = useState(false);
     const navigate = useNavigate();
+    const { pathname } = useLocation();
+
+    useEffect(() => setIsOpen(false), [pathname]);
 
     const handleLogout = async () => {
         await logoutUser();
@@ -14,66 +23,52 @@ const Navbar = ({ isAuthenticated, setIsAuthenticated }) => {
         navigate('/');
     };
 
+    const links = (
+        <>
+            {isAuthenticated ? (
+                <>
+                    {LINKS.map(({ to, label, Icon }) => (
+                        <NavLink key={to} to={to} className="nav-link">
+                            <Icon size={18} /> {label}
+                        </NavLink>
+                    ))}
+                    <button type="button" onClick={handleLogout} className="nav-link">
+                        <LogOut size={18} /> Logout
+                    </button>
+                </>
+            ) : (
+                <>
+                    <NavLink to="/login" className="nav-link">Log in</NavLink>
+                    <NavLink to="/signup" className="nav-link">Sign up</NavLink>
+                </>
+            )}
+        </>
+    );
+
     return (
         <nav className="glass-panel navbar">
             <div className="navbar-content">
                 <Link to="/" className="navbar-brand">
-                    <img src="/logo.png" alt="EcoScan" />
+                    <img src="/logo.png" alt="" />
                     <span>EcoScan AI</span>
                 </Link>
 
-                <div className="navbar-menu">
+                <div className="navbar-actions">
+                    <div className="navbar-menu">{links}</div>
                     <ThemeToggle />
-                    {isAuthenticated ? (
-                        <>
-                            <Link to="/scan" className="btn-primary">
-                                <ScanLine size={18} /> Scan
-                            </Link>
-                            <Link to="/profile" className="btn-secondary">
-                                <User size={18} /> Profile
-                            </Link>
-                            <Link to="/history" className="btn-secondary">
-                                <span style={{ fontSize: '18px' }}>📜</span> History
-                            </Link>
-                            <button onClick={handleLogout} className="btn-secondary logout-btn">
-                                <LogOut size={18} /> Logout
-                            </button>
-                        </>
-                    ) : (
-                        <>
-                            <Link to="/login" className="btn-secondary">Login</Link>
-                            <Link to="/signup" className="btn-primary">Signup</Link>
-                        </>
-                    )}
+                    <button
+                        type="button"
+                        className="mobile-toggle icon-btn"
+                        onClick={() => setIsOpen(!isOpen)}
+                        aria-label={isOpen ? 'Close menu' : 'Open menu'}
+                        aria-expanded={isOpen}
+                    >
+                        {isOpen ? <X /> : <Menu />}
+                    </button>
                 </div>
-
-                <button
-                    className="mobile-toggle"
-                    onClick={() => setIsOpen(!isOpen)}
-                >
-                    {isOpen ? <X /> : <Menu />}
-                </button>
             </div>
 
-            {isOpen && (
-                <div className="mobile-menu glass-panel">
-                    <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                        <ThemeToggle />
-                    </div>
-                    {isAuthenticated ? (
-                        <>
-                            <Link to="/scan" onClick={() => setIsOpen(false)}>Scan Product</Link>
-                            <Link to="/profile" onClick={() => setIsOpen(false)}>Profile</Link>
-                            <button onClick={() => { handleLogout(); setIsOpen(false); }}>Logout</button>
-                        </>
-                    ) : (
-                        <>
-                            <Link to="/login" onClick={() => setIsOpen(false)}>Login</Link>
-                            <Link to="/signup" onClick={() => setIsOpen(false)}>Signup</Link>
-                        </>
-                    )}
-                </div>
-            )}
+            {isOpen && <div className="mobile-menu glass-panel">{links}</div>}
         </nav>
     );
 };

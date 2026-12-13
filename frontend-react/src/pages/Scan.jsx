@@ -1,4 +1,4 @@
-import React, { useRef, useState, useCallback } from 'react';
+import React, { useRef, useState, useCallback, useEffect } from 'react';
 import Webcam from 'react-webcam';
 import { useNavigate } from 'react-router-dom';
 import { scanProduct } from '../api/client';
@@ -9,135 +9,150 @@ import Cropper from 'react-easy-crop';
 import { getCroppedImg, shrinkImage } from '../utils/cropUtils';
 import '../styles/Scan.css';
 
+const STEPS = ['Reading the label…', 'Checking ingredients…', 'Matching your profile…', 'Almost done…'];
+
+const Analyzing = ({ image }) => {
+    const [step, setStep] = useState(0);
+    useEffect(() => {
+        const timer = setInterval(() => setStep(s => Math.min(s + 1, STEPS.length - 1)), 4000);
+        return () => clearInterval(timer);
+    }, []);
+
+    return (
+        <div className="scan-loader" role="status">
+            <div className="text-center">
+                <img src={image} alt="" style={{ maxWidth: '200px', maxHeight: '200px', borderRadius: '12px', opacity: 0.6 }} />
+                <Loader text={STEPS[step]} />
+            </div>
+        </div>
+    );
+};
+
 const Scan = () => {
     const webcamRef = useRef(null);
     const [imgSrc, setImgSrc] = useState(null); // The final image to analyze (cropped)
     const [originalImgSrc, setOriginalImgSrc] = useState(null); // The raw input for cropping
     const [isScanning, setIsScanning] = useState(false);
     const [useCamera, setUseCamera] = useState(true);
+    const [cameraBlocked, setCameraBlocked] = useState(false);
+    const [cameraReady, setCameraReady] = useState(false);
     const [isCropping, setIsCropping] = useState(false);
+    const [dragging, setDragging] = useState(false);
+    const [error, setError] = useState('');
 
-    // Cropper State
     const [crop, setCrop] = useState({ x: 0, y: 0 });
     const [zoom, setZoom] = useState(1);
     const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
-    const [scanBlob, setScanBlob] = useState(null); // Store blob for upload
 
     const navigate = useNavigate();
 
-    const capture = useCallback(() => {
-        const imageSrc = webcamRef.current.getScreenshot();
-        setOriginalImgSrc(imageSrc);
-        setImgSrc(imageSrc);
-        setScanBlob(null);
+    const setImage = (src) => {
+        setOriginalImgSrc(src);
+        setImgSrc(src);
         setIsCropping(false);
-    }, [webcamRef]);
+        setError('');
+    };
+
+    const capture = () => {
+        const shot = webcamRef.current?.getScreenshot();
+        if (shot) setImage(shot);
+    };
+
+    const resetCrop = () => {
+        setIsCropping(false);
+        setZoom(1);
+        setCrop({ x: 0, y: 0 });
+    };
 
     const retake = () => {
         setImgSrc(null);
         setOriginalImgSrc(null);
-        setIsCropping(false);
-        setZoom(1);
-        setCrop({ x: 0, y: 0 });
-        setScanBlob(null);
+        setCameraReady(false);
+        setError('');
+        resetCrop();
     };
 
-    const startCrop = () => {
-        setIsCropping(true);
-    };
-
-    const cancelCrop = () => {
-        setIsCropping(false);
-        // Reset zoom/crop if needed, but keeping them might be nice for re-editing
-        setZoom(1);
-        setCrop({ x: 0, y: 0 });
-    };
-
-    const handleFileUpload = (e) => {
-        const file = e.target.files[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onloadend = () => {
-                setOriginalImgSrc(reader.result);
-                setImgSrc(reader.result);
-                setScanBlob(null);
-                setIsCropping(false);
-            };
-            reader.readAsDataURL(file);
+    const readFile = (file) => {
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+            setError('Please choose an image file.');
+            return;
         }
+        const reader = new FileReader();
+        reader.onloadend = () => setImage(reader.result);
+        reader.readAsDataURL(file);
     };
 
-    const onCropComplete = useCallback((croppedArea, croppedAreaPixels) => {
-        setCroppedAreaPixels(croppedAreaPixels);
-    }, []);
+    const onCropComplete = useCallback((_, pixels) => setCroppedAreaPixels(pixels), []);
 
-    const showCroppedImage = useCallback(async () => {
+    const applyCrop = async () => {
         try {
-            const croppedBlob = await getCroppedImg(originalImgSrc, croppedAreaPixels);
-            const croppedUrl = URL.createObjectURL(croppedBlob);
-            setImgSrc(croppedUrl);
-            setScanBlob(croppedBlob); // Save the blob for upload
+            const blob = await getCroppedImg(originalImgSrc, croppedAreaPixels);
+            setImgSrc(URL.createObjectURL(blob));
             setIsCropping(false);
         } catch (e) {
             console.error(e);
-            alert("Error cropping image. Please try again.");
-        }
-    }, [originalImgSrc, croppedAreaPixels]);
-
-    const processScan = async () => {
-        setIsScanning(true);
-
-        try {
-            const blob = await shrinkImage(scanBlob ? URL.createObjectURL(scanBlob) : imgSrc);
-            const file = new File([blob], "scan.jpg", { type: "image/jpeg" });
-
-            const result = await scanProduct(file);
-
-            if (result.success) {
-                navigate('/results', { state: { result: result.data } });
-            } else {
-                alert(result.message || "Scan failed. Please try again.");
-            }
-        } catch (error) {
-            console.error("Scan error:", error);
-            alert("An error occurred during scanning.");
-        } finally {
-            setIsScanning(false);
+            setError('Could not crop the image. Please try again.');
         }
     };
 
-    if (isScanning) {
-        return (
-            <div className="scan-loader">
-                <Loader text="Analyzing Product... Consulting AI Models..." />
-            </div>
-        );
-    }
+    const processScan = async () => {
+        setError('');
+        setIsScanning(true);
+        try {
+            const blob = await shrinkImage(imgSrc);
+            const result = await scanProduct(new File([blob], 'scan.jpg', { type: 'image/jpeg' }));
+            if (result.success) {
+                navigate(`/results/${result.data.scanId}`);
+                return;
+            }
+            setError(result.message || 'Scan failed. Please try again.');
+        } catch (e) {
+            console.error('Scan error:', e);
+            setError('Could not read that image. Try another photo.');
+        }
+        setIsScanning(false);
+    };
+
+    if (isScanning) return <Analyzing image={imgSrc} />;
+
+    const cameraOn = useCamera && !cameraBlocked;
 
     return (
         <div className="scan-container">
-            <AnimatedCard title={isCropping ? "Adjust Image" : "Scan Product"}>
-                {!isCropping && !imgSrc && (
+            <AnimatedCard title={isCropping ? 'Adjust image' : 'Scan a product'}>
+                {!imgSrc && (
                     <>
                         <p className="scan-hint">
-                            For best results, ensure the ingredients list is well-lit and clearly visible.
+                            Fill the frame with the ingredients list, in good light and without glare.
                         </p>
                         <div className="scan-toggle">
                             <button
-                                className={`btn-secondary ${useCamera ? 'active' : ''}`}
-                                onClick={() => setUseCamera(true)}
+                                type="button"
+                                className={`btn-secondary ${cameraOn ? 'active' : ''}`}
+                                aria-pressed={cameraOn}
+                                onClick={() => { setUseCamera(true); setCameraBlocked(false); setCameraReady(false); }}
                             >
                                 <Camera size={20} /> Camera
                             </button>
                             <button
-                                className={`btn-secondary ${!useCamera ? 'active' : ''}`}
+                                type="button"
+                                className={`btn-secondary ${!cameraOn ? 'active' : ''}`}
+                                aria-pressed={!cameraOn}
                                 onClick={() => setUseCamera(false)}
                             >
                                 <Upload size={20} /> Upload
                             </button>
                         </div>
+                        {useCamera && cameraBlocked && (
+                            <p className="scan-hint" role="status">
+                                The camera isn't available. Allow it in your browser, or upload a photo below.
+                            </p>
+                        )}
                     </>
                 )}
+
+                {error && <div className="error-message" role="alert">{error}</div>}
 
                 <div className="scan-preview">
                     {isCropping ? (
@@ -146,77 +161,76 @@ const Scan = () => {
                                 <Cropper
                                     image={originalImgSrc}
                                     crop={crop}
-                                    zoom={zoom} // removed aspect ratio to allow free crop or keep 1? Usually product scans can be any aspect. Default is free.
+                                    zoom={zoom}
                                     onCropChange={setCrop}
                                     onCropComplete={onCropComplete}
                                     onZoomChange={setZoom}
                                 />
                             </div>
                             <div className="controls">
-                                <div className="slider-container">
+                                <label className="slider-container">
                                     <span className="slider-label">Zoom</span>
                                     <input
-                                        type="range"
-                                        value={zoom}
-                                        min={1}
-                                        max={3}
-                                        step={0.1}
-                                        aria-labelledby="Zoom"
-                                        onChange={(e) => setZoom(e.target.value)}
-                                        className="slider"
+                                        type="range" value={zoom} min={1} max={3} step={0.1} className="slider"
+                                        onChange={(e) => setZoom(Number(e.target.value))}
                                     />
-                                </div>
+                                </label>
                             </div>
                         </div>
                     ) : imgSrc ? (
-                        <img src={imgSrc} alt="Captured" />
+                        <img src={imgSrc} alt="Your photo of the label" />
+                    ) : cameraOn ? (
+                        <Webcam
+                            audio={false}
+                            ref={webcamRef}
+                            screenshotFormat="image/jpeg"
+                            screenshotQuality={0.95}
+                            minScreenshotWidth={1280}
+                            minScreenshotHeight={720}
+                            videoConstraints={{ facingMode: 'environment' }}
+                            onUserMedia={() => setCameraReady(true)}
+                            onUserMediaError={() => setCameraBlocked(true)}
+                        />
                     ) : (
-                        useCamera ? (
-                            <Webcam
-                                audio={false}
-                                ref={webcamRef}
-                                screenshotFormat="image/jpeg"
-                                videoConstraints={{ facingMode: "environment" }}
-                            />
-                        ) : (
-                            <div className="upload-placeholder">
-                                <Upload size={64} />
-                                <p>Click below to upload an image</p>
-                                <input
-                                    type="file"
-                                    accept="image/*"
-                                    onChange={handleFileUpload}
-                                />
-                            </div>
-                        )
+                        <label
+                            className={`dropzone ${dragging ? 'dragging' : ''}`}
+                            onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+                            onDragLeave={() => setDragging(false)}
+                            onDrop={(e) => { e.preventDefault(); setDragging(false); readFile(e.dataTransfer.files[0]); }}
+                        >
+                            <Upload size={48} />
+                            <strong>Choose a photo</strong>
+                            <span className="hint">or drag it here (JPG, PNG or WEBP)</span>
+                            <input type="file" accept="image/*" onChange={(e) => readFile(e.target.files[0])} />
+                        </label>
                     )}
                 </div>
 
                 <div className="scan-actions">
                     {isCropping ? (
                         <>
-                            <button onClick={cancelCrop} className="btn-secondary">
+                            <button type="button" onClick={resetCrop} className="btn-secondary">
                                 <Repeat size={20} /> Cancel
                             </button>
-                            <button onClick={showCroppedImage} className="btn-primary">
+                            <button type="button" onClick={applyCrop} className="btn-primary">
                                 <CheckCircle size={20} /> Done
                             </button>
                         </>
                     ) : imgSrc ? (
                         <>
-                            <button onClick={retake} className="btn-secondary">
+                            <button type="button" onClick={retake} className="btn-secondary">
                                 <Repeat size={20} /> Retake
                             </button>
-                            <button onClick={startCrop} className="btn-secondary">
+                            <button type="button" onClick={() => setIsCropping(true)} className="btn-secondary">
                                 <CropIcon size={20} /> Crop
                             </button>
-                            <button onClick={processScan} className="btn-primary">
+                            <button type="button" onClick={processScan} className="btn-primary">
                                 <CheckCircle size={20} /> Analyze
                             </button>
                         </>
                     ) : (
-                        useCamera && (
-                            <button onClick={capture} className="btn-primary capture-btn">
+                        cameraOn && (
+                            <button type="button" onClick={capture} className="btn-primary capture-btn" disabled={!cameraReady} aria-label="Take photo">
                                 <Camera size={32} />
                             </button>
                         )

@@ -55,8 +55,8 @@ const AllergyPanel = ({ allergens, preferences }) => {
 
             {/* Tags */}
             <div style={{ marginTop: '15px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                <span style={{ padding: '4px 10px', borderRadius: '15px', background: 'rgba(255,255,255,0.05)', fontSize: '0.8rem' }}>
-                    {dietType}
+                <span style={{ padding: '4px 10px', borderRadius: '15px', background: 'var(--color-surface)', fontSize: '0.8rem' }}>
+                    Diet: {dietType}
                 </span>
                 {detectedAllergens.map((a, i) => (
                     <span key={i} style={{ padding: '4px 10px', borderRadius: '15px', background: 'rgba(255,193,7,0.2)', color: 'var(--color-warning)', fontSize: '0.8rem' }}>

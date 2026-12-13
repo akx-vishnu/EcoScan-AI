@@ -1,6 +1,8 @@
-import React from 'react';
-import { useLocation, Link } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { useParams, Link } from 'react-router-dom';
+import { ArrowLeft, ScanLine } from 'lucide-react';
+import { getScan } from '../api/client';
+import Loader from '../components/Loader';
 import ProductHeader from '../components/Results/ProductHeader';
 import Verdict from '../components/Results/Verdict';
 import RiskChecklist from '../components/Results/RiskChecklist';
@@ -11,78 +13,54 @@ import AllergyPanel from '../components/Results/AllergyPanel';
 import EnvironmentalPanel from '../components/Results/EnvironmentalPanel';
 import ChatbotWidget from '../components/Results/ChatbotWidget';
 import CompliancePanel from '../components/Results/CompliancePanel';
-import Footer from '../components/Footer';
 
 const Results = () => {
-    const location = useLocation();
-    const { result } = location.state || {};
+    const { scanId: id } = useParams();
+    const [state, setState] = useState({ loading: true });
 
-    if (!result) {
+    useEffect(() => {
+        let current = true;
+        setState({ loading: true });
+        getScan(id).then(res => current && setState(res.success ? { result: res.data } : { error: res.message }));
+        return () => { current = false; };
+    }, [id]);
+
+    if (state.loading) return <Loader text="Loading result..." />;
+
+    if (state.error) {
         return (
-            <div className="results-container text-center" style={{ marginTop: '100px' }}>
-                <h2>No Data Found</h2>
-                <p>Please scan a product first.</p>
-                <Link to="/scan" className="btn-primary" style={{ textDecoration: 'none', marginTop: '20px', display: 'inline-block' }}>
-                    Go to Scan
-                </Link>
+            <div className="results-container text-center">
+                <h2>{state.error}</h2>
+                <Link to="/scan" className="btn-primary">Scan a product</Link>
             </div>
         );
     }
 
-    const {
-        healthScore,
-        ecoScore,
-        structureData,
-        benefits,
-        notes,
-        scanId,
-        userPreferences,
-        detectedAllergens,
-        productImage
-    } = result;
+    const { healthScore, ecoScore, structureData, benefits, notes = [], scanId,
+        userPreferences, detectedAllergens, productImage } = state.result;
 
     return (
-        <div className="results-container" style={{ paddingBottom: '100px' }}>
-            <Link to="/scan" className="back-btn" style={{ color: 'var(--color-text-secondary)', display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '15px' }}>
-                <ArrowLeft size={20} /> Back to Scan
+        <div className="results-container" style={{ paddingBottom: '90px' }}>
+            <Link to="/history" className="back-btn" style={{ gap: '8px' }}>
+                <ArrowLeft size={20} /> All scans
             </Link>
 
             <ProductHeader product={{ image: productImage }} structureData={structureData} />
-
-            <Verdict
-                ecoScore={ecoScore}
-                healthScore={healthScore}
-                notes={notes}
-            />
-
-            <RiskChecklist benefits={benefits} warnings={notes} />
-
-            <IngredientBreakdown ingredients={structureData?.ingredients} />
-
-            <AdditivesRadar ingredients={structureData?.ingredients} />
-
+            <Verdict verdict={structureData?.verdict} healthScore={healthScore} ecoScore={ecoScore} note={notes[0]} />
+            <AllergyPanel allergens={detectedAllergens || []} preferences={userPreferences || {}} />
+            <RiskChecklist benefits={benefits} notes={notes.slice(1)} />
             <NutritionSnapshot nutrition={structureData?.nutritional_facts} />
-
-            <AllergyPanel
-                allergens={detectedAllergens || []}
-                preferences={userPreferences || {}}
-            />
-
+            <IngredientBreakdown ingredients={structureData?.ingredients} />
+            <AdditivesRadar ingredients={structureData?.ingredients} />
+            <EnvironmentalPanel ecoData={structureData} />
             <CompliancePanel data={structureData?.other_info || {}} />
 
-            <EnvironmentalPanel ecoData={structureData} />
-
-            <div className="glass-panel" style={{ padding: '20px', marginBottom: '20px', opacity: 0.7 }}>
-                <h3 style={{ margin: '0 0 10px 0', fontSize: '1.2rem' }}>Better Alternatives</h3>
-                <p style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)' }}>Coming soon: AI-powered recommendations for healthier swaps.</p>
+            <p className="hint text-center">Data extracted by AI. Always verify with the physical label.</p>
+            <div className="text-center mt-2">
+                <Link to="/scan" className="btn-primary"><ScanLine size={18} /> Scan another product</Link>
             </div>
 
-            <div className="text-center" style={{ marginTop: '40px', color: 'var(--color-text-secondary)', fontSize: '0.8rem' }}>
-                <p>Data extracted by AI. Verify with physical label.</p>
-                <p>EcoScan AI Beta</p>
-            </div>
-
-            <ChatbotWidget scanId={scanId} />
+            <ChatbotWidget key={scanId} scanId={scanId} />
         </div>
     );
 };

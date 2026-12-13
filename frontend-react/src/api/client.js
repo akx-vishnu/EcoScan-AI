@@ -180,6 +180,15 @@ export const getHistory = async () => {
     }
 };
 
+export const getScan = async (id) => {
+    try {
+        const response = await api.get(`/api/history/${id}`);
+        return response.data;
+    } catch (error) {
+        return { success: false, message: error.response?.data?.message || 'Could not load this result' };
+    }
+};
+
 export const clearHistory = async () => {
     try {
         const response = await api.post('/api/history/clear');

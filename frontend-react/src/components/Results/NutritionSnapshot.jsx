@@ -36,15 +36,15 @@ const NutritionSnapshot = ({ nutrition }) => {
             )}
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
-                <div className="text-center" style={{ padding: '10px', background: 'rgba(255,255,255,0.03)', borderRadius: '8px' }}>
+                <div className="text-center" style={{ padding: '10px', background: 'var(--color-surface)', borderRadius: '8px' }}>
                     <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>Sugar</div>
                     <div style={{ color: trafficLight(sugar, 'sugar'), fontWeight: 'bold' }}>{sugar || '-'}</div>
                 </div>
-                <div className="text-center" style={{ padding: '10px', background: 'rgba(255,255,255,0.03)', borderRadius: '8px' }}>
+                <div className="text-center" style={{ padding: '10px', background: 'var(--color-surface)', borderRadius: '8px' }}>
                     <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>Fat</div>
                     <div style={{ color: trafficLight(fat, 'fat'), fontWeight: 'bold' }}>{fat || '-'}</div>
                 </div>
-                <div className="text-center" style={{ padding: '10px', background: 'rgba(255,255,255,0.03)', borderRadius: '8px' }}>
+                <div className="text-center" style={{ padding: '10px', background: 'var(--color-surface)', borderRadius: '8px' }}>
                     <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>Protein</div>
                     <div style={{ color: trafficLight(protein, 'protein'), fontWeight: 'bold' }}>{protein || '-'}</div>
                 </div>

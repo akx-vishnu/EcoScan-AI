@@ -127,3 +127,24 @@ def test_incomplete_ai_reply_is_retried_once(monkeypatch):
     monkeypatch.setattr(groq_ai, '_request_analysis', fake)
     assert groq_ai.analyze_product_risk('Ingredients: wheat flour', {})['health_score'] == 50
     assert len(calls) == 2
+
+
+def test_saved_scan_reopens_with_the_current_profile():
+    with server.app.app_context():
+        client = server.app.test_client()
+    client.post('/api/signup', json={'username': 'reopen', 'email': 'r@example.com', 'password': 'password123'})
+    with server.app.app_context():
+        user = server.User.query.filter_by(username='reopen').one()
+        analysis = groq_ai.normalize(FAKE)
+        scan = server.ScanHistory(user_id=user.id, product_name='Choco Bar', full_analysis=json.dumps(analysis))
+        server.db.session.add(scan)
+        server.db.session.commit()
+        scan_id = scan.id
+    client.post('/api/profile', json={'allergies': 'sugar'})
+    data = client.get(f'/api/history/{scan_id}').get_json()['data']
+    assert data['healthScore'] == 30
+    assert data['structureData']['verdict'] == 'avoid'
+
+    other = server.app.test_client()
+    other.post('/api/signup', json={'username': 'other', 'email': 'o@example.com', 'password': 'password123'})
+    assert other.get(f'/api/history/{scan_id}').status_code == 404

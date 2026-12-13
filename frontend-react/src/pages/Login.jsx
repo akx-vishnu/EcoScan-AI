@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import AnimatedCard from '../components/AnimatedCard';
+import PasswordField from '../components/PasswordField';
 
 const Login = ({ setIsAuthenticated, handleLogin }) => {
     const [username, setUsername] = useState('');
@@ -14,13 +15,12 @@ const Login = ({ setIsAuthenticated, handleLogin }) => {
         setLoading(true);
         setError('');
 
-        // Use the handleLogin prop from App.jsx, which includes auth verification
         const result = await handleLogin(username, password);
         setLoading(false);
 
         if (result.success) {
             setIsAuthenticated(true);
-            navigate('/');
+            navigate('/scan');
         } else {
             setError(result.message);
         }
@@ -28,34 +28,21 @@ const Login = ({ setIsAuthenticated, handleLogin }) => {
 
     return (
         <div className="auth-container">
-            <AnimatedCard title="Welcome Back">
+            <AnimatedCard title="Welcome back">
                 <form onSubmit={handleSubmit}>
-                    {error && <div className="error-message">{error}</div>}
+                    {error && <div className="error-message" role="alert">{error}</div>}
 
                     <div className="form-group">
-                        <label>Username</label>
+                        <label htmlFor="username">Username</label>
                         <input
-                            type="text"
-                            className="input-field"
-                            value={username}
-                            onChange={(e) => setUsername(e.target.value)}
-                            required
+                            id="username" type="text" className="input-field" autoComplete="username"
+                            autoCapitalize="none" value={username} onChange={(e) => setUsername(e.target.value)} required
                         />
                     </div>
-
-                    <div className="form-group">
-                        <label>Password</label>
-                        <input
-                            type="password"
-                            className="input-field"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            required
-                        />
-                    </div>
+                    <PasswordField autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
 
                     <button type="submit" className="btn-primary full-width" disabled={loading}>
-                        {loading ? 'Logging in...' : 'Login'}
+                        {loading ? 'Logging in...' : 'Log in'}
                     </button>
                 </form>
 

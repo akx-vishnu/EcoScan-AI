@@ -25,7 +25,7 @@ const Home = ({ isAuthenticated }) => {
                         Start Scanning
                     </Link>
                 ) : (
-                    <Link to="/login" className="btn-primary">
+                    <Link to="/signup" className="btn-primary">
                         Get Started
                     </Link>
                 )}

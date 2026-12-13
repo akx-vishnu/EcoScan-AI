@@ -63,7 +63,8 @@ function App() {
 
                             <Route element={<ProtectedRoute isAuthenticated={isAuthenticated} />}>
                                 <Route path="/scan" element={<Scan />} />
-                                <Route path="/results" element={<Results />} />
+                                <Route path="/results/:scanId" element={<Results />} />
+                                <Route path="/results" element={<Navigate to="/history" replace />} />
                                 <Route path="/profile" element={<Profile />} />
                                 <Route path="/history" element={<History />} />
                             </Route>

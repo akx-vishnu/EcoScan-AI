@@ -46,7 +46,10 @@ const CompliancePanel = ({ data }) => {
     return (
         <div className="glass-panel" style={{ marginBottom: '20px', overflow: 'hidden' }}>
             {/* Collapsed Header */}
-            <div
+            <button
+                type="button"
+                className="disclosure"
+                aria-expanded={isExpanded}
                 onClick={toggleExpand}
                 style={{
                     padding: '16px 20px',
@@ -54,23 +57,23 @@ const CompliancePanel = ({ data }) => {
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
-                    background: 'rgba(255,255,255,0.02)'
+                    background: 'var(--color-surface)'
                 }}
             >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
                     <div style={{ fontWeight: 600, fontSize: '1rem' }}>Manufacturer & Compliance</div>
-                    <div style={{ display: 'flex', gap: '12px', borderLeft: '1px solid rgba(255,255,255,0.1)', paddingLeft: '12px' }}>
+                    <div style={{ display: 'flex', gap: '12px', borderLeft: '1px solid var(--color-border)', paddingLeft: '12px' }}>
                         <Badge icon={Factory} active={hasManuf} label="Mfg" />
                         <Badge icon={Calendar} active={hasExpiry} label="Exp" />
                         <Badge icon={FileText} active={hasFssai} label="Lic" />
                     </div>
                 </div>
                 {isExpanded ? <ChevronUp size={20} color="var(--color-text-secondary)" /> : <ChevronDown size={20} color="var(--color-text-secondary)" />}
-            </div>
+            </button>
 
             {/* Expanded Content */}
             {isExpanded && (
-                <div style={{ padding: '20px', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                <div style={{ padding: '20px', borderTop: '1px solid var(--color-surface)' }}>
 
                     {/* A. Manufacturer Details */}
                     <div className="mb-4">
@@ -123,7 +126,7 @@ const CompliancePanel = ({ data }) => {
                         {hasFssai ? (
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                                 {fssai.map((num, i) => (
-                                    <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '10px', background: 'rgba(255,255,255,0.03)', padding: '8px 12px', borderRadius: '6px' }}>
+                                    <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '10px', background: 'var(--color-surface)', padding: '8px 12px', borderRadius: '6px' }}>
                                         <FileText size={16} color="var(--color-text-main)" />
                                         <span style={{ fontFamily: 'monospace', flex: 1 }}>{num}</span>
                                         <span style={{ fontSize: '0.7rem', color: 'var(--color-text-secondary)', border: '1px solid var(--color-text-secondary)', padding: '2px 4px', borderRadius: '4px' }}>FSSAI</span>
@@ -139,13 +142,13 @@ const CompliancePanel = ({ data }) => {
                     <div className="mb-4">
                         <h4 style={{ margin: '0 0 12px 0', fontSize: '0.9rem', color: 'var(--color-text-secondary)', textTransform: 'uppercase', letterSpacing: '1px' }}>Shelf Life & Dates</h4>
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                            <div style={{ background: 'rgba(255,255,255,0.03)', padding: '10px', borderRadius: '8px' }}>
+                            <div style={{ background: 'var(--color-surface)', padding: '10px', borderRadius: '8px' }}>
                                 <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)', marginBottom: '4px' }}>Manufactured</div>
                                 <div style={{ fontWeight: 500 }}>{mfgDate || '--'}</div>
                             </div>
-                            <div style={{ background: 'rgba(255,255,255,0.03)', padding: '10px', borderRadius: '8px', border: !expiry ? '1px dashed var(--color-danger)' : 'none' }}>
+                            <div style={{ background: 'var(--color-surface)', padding: '10px', borderRadius: '8px', border: !expiry ? '1px dashed var(--color-danger)' : 'none' }}>
                                 <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)', marginBottom: '4px' }}>Expiry / Best Before</div>
-                                <div style={{ fontWeight: 500, color: !expiry ? 'var(--color-danger)' : 'white' }}>{expiry || 'Not detected'}</div>
+                                <div style={{ fontWeight: 500, color: !expiry ? 'var(--color-danger)' : 'var(--color-text-main)' }}>{expiry || 'Not detected'}</div>
                             </div>
                         </div>
                         {!expiry && (

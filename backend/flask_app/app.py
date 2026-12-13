@@ -158,6 +158,31 @@ def security_headers(response):
     return response
 
 
+def preferences(user):
+    return {
+        'health_conditions': (user.health_conditions or '').lower(),
+        'allergies': (user.allergies or '').lower(),
+        'diet_type': (user.diet_type or 'general').lower(),
+        'ingredients_to_avoid': (user.ingredients_to_avoid or '').lower(),
+    }
+
+
+def scan_result(scan_id, analysis, user_prefs):
+    """The shape the results page reads, for new and saved scans alike."""
+    return {
+        'scanId': scan_id,
+        'structureData': analysis,
+        'healthScore': analysis['health_score'],
+        'ecoScore': analysis['eco_score'],
+        'ecoScoreReasoning': analysis['eco_score_reasoning'],
+        'benefits': analysis['nutritional_benefits'],
+        'notes': analysis['personalized_notes'],
+        'userPreferences': user_prefs,
+        'detectedAllergens': analysis['detected_allergens'],
+        'productImage': f'/api/images/{scan_id}',
+    }
+
+
 def process_scan_task(task_id, image_bytes, user_prefs, user_id):
     """Background worker: OCR, AI analysis, safety rules, save."""
     with app.app_context():
@@ -185,18 +210,7 @@ def process_scan_task(task_id, image_bytes, user_prefs, user_id):
             db.session.add(scan)
             db.session.flush()
 
-            task.result = json.dumps({
-                'scanId': scan.id,
-                'structureData': analysis,
-                'healthScore': analysis['health_score'],
-                'ecoScore': analysis['eco_score'],
-                'ecoScoreReasoning': analysis['eco_score_reasoning'],
-                'benefits': analysis['nutritional_benefits'],
-                'notes': analysis['personalized_notes'],
-                'userPreferences': user_prefs,
-                'detectedAllergens': analysis['detected_allergens'],
-                'productImage': f'/api/images/{scan.id}',
-            })
+            task.result = json.dumps(scan_result(scan.id, analysis, user_prefs))
             task.status = 'COMPLETED'
             db.session.commit()
         except Exception as error:
@@ -300,12 +314,7 @@ def api_scan():
     db.session.add(task)
     db.session.commit()
 
-    user_prefs = {
-        'health_conditions': (current_user.health_conditions or '').lower(),
-        'allergies': (current_user.allergies or '').lower(),
-        'diet_type': (current_user.diet_type or 'general').lower(),
-        'ingredients_to_avoid': (current_user.ingredients_to_avoid or '').lower(),
-    }
+    user_prefs = preferences(current_user)
     executor.submit(process_scan_task, task.id, image_bytes, user_prefs, current_user.id)
     return jsonify({'success': True, 'message': 'Scan processing started', 'task_id': task.id}), 202
 
@@ -344,6 +353,21 @@ def api_history():
         'image': f'/api/images/{item.id}',
         'timestamp': item.timestamp.isoformat() + 'Z',
     } for item in items]})
+
+
+@app.route('/api/history/<int:scan_id>')
+@login_required
+def api_history_item(scan_id):
+    scan = own_scan(scan_id)
+    if not scan:
+        return fail('Scan not found', 404)
+    analysis = json.loads(scan.full_analysis)
+    prefs = preferences(current_user)
+    # Check again against today's profile: an allergy added since the scan must still show.
+    apply_safety_rules(analysis, '', prefs)
+    for key in ('personalized_notes', 'detected_allergens'):
+        analysis[key] = list(dict.fromkeys(analysis[key]))
+    return jsonify({'success': True, 'data': scan_result(scan.id, analysis, prefs)})
 
 
 @app.route('/api/history/clear', methods=['POST'])

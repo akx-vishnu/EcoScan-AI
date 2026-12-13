@@ -17,13 +17,13 @@ const EnvironmentalPanel = ({ ecoData }) => {
             </h3>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
-                <div style={{ background: 'rgba(255,255,255,0.03)', padding: '12px', borderRadius: '8px' }}>
+                <div style={{ background: 'var(--color-surface)', padding: '12px', borderRadius: '8px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', color: 'var(--color-text-secondary)' }}>
                         <Package size={16} /> Packaging
                     </div>
                     <div style={{ fontWeight: '500' }}>{packaging}</div>
                 </div>
-                <div style={{ background: 'rgba(255,255,255,0.03)', padding: '12px', borderRadius: '8px' }}>
+                <div style={{ background: 'var(--color-surface)', padding: '12px', borderRadius: '8px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', color: 'var(--color-text-secondary)' }}>
                         <TreeDeciduous size={16} /> Palm Oil
                     </div>
@@ -37,7 +37,7 @@ const EnvironmentalPanel = ({ ecoData }) => {
                     <span style={{ fontWeight: 'bold', color: 'var(--color-safe)' }}>{footprint}</span>
                 </div>
                 {ecoData?.eco_score_reasoning && (
-                    <div style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary)', fontStyle: 'italic', marginTop: '5px', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '5px' }}>
+                    <div style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary)', fontStyle: 'italic', marginTop: '5px', borderTop: '1px solid var(--color-border)', paddingTop: '5px' }}>
                         "{ecoData.eco_score_reasoning}"
                     </div>
                 )}

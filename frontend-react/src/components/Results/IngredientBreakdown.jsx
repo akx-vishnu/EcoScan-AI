@@ -13,7 +13,7 @@ const IngredientBreakdown = ({ ingredients }) => {
         const lower = typeof ingName === 'string' ? ingName.toLowerCase() : ingName?.name?.toLowerCase() || "";
         if (lower.includes('sugar') || lower.includes('syrup')) return 'moderate';
         if (lower.includes('oil') && !lower.includes('olive')) return 'moderate';
-        if (lower.includes('red') || lower.includes('blue') || lower.includes('yellow')) return 'high'; // Artificial colors
+        if (/\b(red|blue|yellow)\b/.test(lower)) return 'high'; // Artificial colors
         return 'low';
     };
 
@@ -22,9 +22,10 @@ const IngredientBreakdown = ({ ingredients }) => {
 
     return (
         <div className="glass-panel" style={{ padding: '20px', marginBottom: '20px' }}>
-            <div
-                className="flex-between"
-                style={{ cursor: 'pointer' }}
+            <button
+                type="button"
+                className="disclosure flex-between"
+                aria-expanded={isExpanded}
                 onClick={() => setIsExpanded(!isExpanded)}
             >
                 <div>
@@ -50,10 +51,10 @@ const IngredientBreakdown = ({ ingredients }) => {
                     )}
                     {isExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
                 </div>
-            </div>
+            </button>
 
             {isExpanded && (
-                <div style={{ marginTop: '20px', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '15px' }}>
+                <div style={{ marginTop: '20px', borderTop: '1px solid var(--color-border)', paddingTop: '15px' }}>
                     {ingredientList.length === 0 ? (
                         <p style={{ color: 'var(--color-text-secondary)' }}>No ingredients data available.</p>
                     ) : (
@@ -72,7 +73,7 @@ const IngredientBreakdown = ({ ingredients }) => {
                                         alignItems: 'start',
                                         padding: '8px',
                                         borderRadius: '8px',
-                                        backgroundColor: 'rgba(255,255,255,0.02)'
+                                        backgroundColor: 'var(--color-surface)'
                                     }}>
                                         <div>
                                             <div style={{ fontWeight: 500 }}>{name}</div>

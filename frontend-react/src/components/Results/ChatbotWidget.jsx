@@ -2,6 +2,8 @@ import React, { useState, useRef, useEffect } from 'react';
 import { MessageSquare, X, Send } from 'lucide-react';
 import { chatWithAI } from '../../api/client';
 
+const SUGGESTIONS = ['Is this safe for me?', 'Why is the score low?', 'How often can I eat this?'];
+
 const ChatbotWidget = ({ scanId }) => {
     const [isOpen, setIsOpen] = useState(false);
     const [query, setQuery] = useState('');
@@ -10,134 +12,63 @@ const ChatbotWidget = ({ scanId }) => {
     const bottomRef = useRef(null);
 
     useEffect(() => {
-        if (isOpen) {
-            bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-        }
-    }, [history, isOpen]);
+        if (isOpen) bottomRef.current?.scrollIntoView({ block: 'nearest' });
+    }, [history, isTyping, isOpen]);
 
-    const handleSend = async (e) => {
-        e.preventDefault();
-        if (!query.trim()) return;
-
-        const userMsg = query;
+    const ask = async (text) => {
+        if (!text.trim() || isTyping) return;
         setQuery('');
-        setHistory(prev => [...prev, { sender: 'user', text: userMsg }]);
+        setHistory(prev => [...prev, { sender: 'user', text }]);
         setIsTyping(true);
-
-        const response = await chatWithAI(userMsg, scanId);
-
+        const response = await chatWithAI(text, scanId);
         setIsTyping(false);
         setHistory(prev => [...prev, { sender: 'ai', text: response }]);
     };
 
+    if (!isOpen) {
+        return (
+            <button type="button" className="chat-fab" onClick={() => setIsOpen(true)} aria-label="Ask about this product">
+                <MessageSquare size={28} />
+            </button>
+        );
+    }
+
     return (
-        <>
-            {/* Floating Action Button */}
-            {!isOpen && (
-                <button
-                    onClick={() => setIsOpen(true)}
-                    style={{
-                        position: 'fixed',
-                        bottom: '20px',
-                        right: '20px',
-                        width: '60px',
-                        height: '60px',
-                        borderRadius: '30px',
-                        backgroundColor: 'var(--color-primary)',
-                        color: 'white',
-                        border: 'none',
-                        boxShadow: '0 4px 15px rgba(0,0,0,0.3)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        cursor: 'pointer',
-                        zIndex: 1000
-                    }}
-                >
-                    <MessageSquare size={28} />
+        <div className="chat-window" role="dialog" aria-label="Eco Assistant" onKeyDown={e => e.key === 'Escape' && setIsOpen(false)}>
+            <div className="chat-head">
+                <span>Eco Assistant</span>
+                <button type="button" className="icon-btn" onClick={() => setIsOpen(false)} aria-label="Close chat">
+                    <X size={20} />
                 </button>
-            )}
+            </div>
 
-            {/* Chat Window */}
-            {isOpen && (
-                <div style={{
-                    position: 'fixed',
-                    bottom: '90px',
-                    right: '20px',
-                    width: 'min(320px, calc(100vw - 40px))',
-                    height: '450px',
-                    maxHeight: '80vh',
-                    backgroundColor: '#1E1E1E',
-                    borderRadius: '16px',
-                    boxShadow: '0 5px 25px rgba(0,0,0,0.5)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    zIndex: 1000,
-                    overflow: 'hidden',
-                    border: '1px solid rgba(255,255,255,0.1)'
-                }}>
-                    {/* Header */}
-                    <div style={{
-                        padding: '15px',
-                        background: 'var(--color-primary)',
-                        color: 'white',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center'
-                    }}>
-                        <span style={{ fontWeight: 'bold' }}>Eco Assistant</span>
-                        <button onClick={() => setIsOpen(false)} style={{ background: 'none', border: 'none', color: 'white', cursor: 'pointer' }}>
-                            <X size={20} />
-                        </button>
-                    </div>
+            <div className="chat-log" aria-live="polite">
+                {history.length === 0 && SUGGESTIONS.map(s => (
+                    <button type="button" key={s} className="chip" onClick={() => ask(s)}>{s}</button>
+                ))}
+                {history.map((msg, i) => (
+                    <div key={i} className={`chat-msg ${msg.sender}`}>{msg.text}</div>
+                ))}
+                {isTyping && <div className="hint">Thinking…</div>}
+                <div ref={bottomRef} />
+            </div>
 
-                    {/* Messages */}
-                    <div style={{ flex: 1, padding: '15px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                        {history.length === 0 && (
-                            <div style={{ textAlign: 'center', color: '#888', marginTop: '50%' }}>
-                                <p>Ask "Is this safe for me?" or "Why is the score low?"</p>
-                            </div>
-                        )}
-                        {history.map((msg, i) => (
-                            <div key={i} style={{
-                                alignSelf: msg.sender === 'user' ? 'flex-end' : 'flex-start',
-                                background: msg.sender === 'user' ? 'var(--color-primary)' : 'rgba(255,255,255,0.1)',
-                                padding: '8px 12px',
-                                borderRadius: '12px',
-                                maxWidth: '85%',
-                                fontSize: '0.9rem',
-                                color: 'white'
-                            }}>
-                                {msg.text}
-                            </div>
-                        ))}
-                        {isTyping && <div style={{ fontSize: '0.8rem', color: '#888', fontStyle: 'italic' }}>AI is typing...</div>}
-                        <div ref={bottomRef}></div>
-                    </div>
-
-                    {/* Input */}
-                    <form onSubmit={handleSend} style={{ padding: '10px', borderTop: '1px solid rgba(255,255,255,0.1)', display: 'flex', gap: '8px' }}>
-                        <input
-                            type="text"
-                            value={query}
-                            onChange={e => setQuery(e.target.value)}
-                            placeholder="Type a question..."
-                            style={{
-                                flex: 1,
-                                padding: '8px',
-                                borderRadius: '20px',
-                                border: 'none',
-                                background: 'rgba(255,255,255,0.1)',
-                                color: 'white'
-                            }}
-                        />
-                        <button type="submit" style={{ background: 'none', border: 'none', color: 'var(--color-primary)', cursor: 'pointer' }}>
-                            <Send size={20} />
-                        </button>
-                    </form>
-                </div>
-            )}
-        </>
+            <form className="chat-input" onSubmit={e => { e.preventDefault(); ask(query); }}>
+                <input
+                    type="text"
+                    className="input-field"
+                    value={query}
+                    onChange={e => setQuery(e.target.value)}
+                    placeholder="Type a question..."
+                    aria-label="Your question"
+                    maxLength={500}
+                    autoFocus
+                />
+                <button type="submit" className="icon-btn" disabled={!query.trim() || isTyping} aria-label="Send">
+                    <Send size={20} color="var(--color-primary)" />
+                </button>
+            </form>
+        </div>
     );
 };
 

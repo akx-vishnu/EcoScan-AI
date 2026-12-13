@@ -36,7 +36,7 @@ const AdditivesRadar = ({ ingredients }) => {
                         borderRadius: '8px'
                     }}>
                         <div>
-                            <div style={{ fontWeight: 600, color: '#ffecb3' }}>{add.name}</div>
+                            <div style={{ fontWeight: 600, color: 'var(--color-text-main)' }}>{add.name}</div>
                             <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>{add.desc}</div>
                         </div>
                         <div style={{

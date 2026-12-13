@@ -18,7 +18,7 @@ const ProductHeader = ({ product, structureData }) => {
                 height: '100px',
                 borderRadius: '12px',
                 overflow: 'hidden',
-                backgroundColor: 'rgba(255,255,255,0.05)',
+                backgroundColor: 'var(--color-surface)',
                 flexShrink: 0,
                 display: 'flex',
                 alignItems: 'center',
