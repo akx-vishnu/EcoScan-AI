@@ -1,10 +1,12 @@
 # EcoScan AI 🍃
 
+**Live app: https://ecoscanai-app.vercel.app** (the free server can take about a minute to wake up)
+
 EcoScan AI is an intelligent food analysis application designed to help users make healthier and more eco-conscious choices. By scanning product labels, the app analyzes ingredients, nutritional values, and environmental impact to provide personalized insights.
 
 ## 🚀 Features
 
-- **📸 AI-Powered Scanning**: Instantly analyze food labels using OCR (Tesseract) and AI (Groq/Llama-3).
+- **📸 AI-Powered Scanning**: Instantly analyze food labels using OCR (Tesseract) and AI (Groq `openai/gpt-oss-120b`).
 - **🥗 Personalized Health Scores**: Scores based on user health conditions, allergies, and diet types (Vegan, Keto, etc.).
 - **🌍 Eco Score**: Evaluates the environmental impact of products based on ingredients and packaging.
 - **💬 AI Chatbot Assistant**: Ask questions about products, ingredients, or health effects in real-time.
