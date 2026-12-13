@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: ecoscan-ai
+    name: ecoscanai-app
     runtime: docker
     plan: free
     healthCheckPath: /healthz
