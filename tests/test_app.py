@@ -112,3 +112,18 @@ def test_login_is_rate_limited():
 def test_bad_upload_rejected():
     r = signup().post('/api/scan', data={'product_image': (io.BytesIO(b'not an image'), 'x.jpg')})
     assert r.status_code == 400
+
+
+def test_incomplete_ai_reply_is_retried_once(monkeypatch):
+    import groq_ai
+    replies = [{'health_score': None}, {'health_score': 50}]
+    calls = []
+
+    def fake(messages):
+        calls.append(1)
+        data = replies.pop(0)
+        return groq_ai.normalize({'eco_score': 50, **data})
+
+    monkeypatch.setattr(groq_ai, '_request_analysis', fake)
+    assert groq_ai.analyze_product_risk('Ingredients: wheat flour', {})['health_score'] == 50
+    assert len(calls) == 2

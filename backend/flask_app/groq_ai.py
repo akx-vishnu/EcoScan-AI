@@ -13,6 +13,10 @@ class AnalysisError(Exception):
     """Message is safe to show to the user."""
 
 
+class IncompleteReply(AnalysisError):
+    pass
+
+
 def client():
     global _client
     if _client is None:
@@ -65,7 +69,7 @@ def _score(value):
         return max(0, min(100, int(round(float(value)))))
     except (TypeError, ValueError, OverflowError):
         # A missing score must not turn into a reassuring default.
-        raise AnalysisError('The AI reply was incomplete. Please try again.')
+        raise IncompleteReply('The AI reply was incomplete. Please try again.')
 
 
 def _dict(value):
@@ -119,10 +123,19 @@ def normalize(data):
 
 
 def analyze_product_risk(ocr_text, user_prefs):
+    """The model sometimes leaves out a required score, so ask twice before giving up."""
     messages = [
         {'role': 'system', 'content': SYSTEM_PROMPT},
         {'role': 'user', 'content': f'USER PREFERENCES:\n{json.dumps(user_prefs)}\n\nOCR TEXT:\n"""\n{ocr_text}\n"""'},
     ]
+    try:
+        return _request_analysis(messages)
+    except IncompleteReply:
+        logger.warning('AI reply had no usable score, retrying once')
+        return _request_analysis(messages)
+
+
+def _request_analysis(messages):
     try:
         completion = client().chat.completions.create(
             model=MODEL, messages=messages, temperature=0.2, max_completion_tokens=5000,

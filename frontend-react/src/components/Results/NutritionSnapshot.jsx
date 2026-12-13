@@ -31,7 +31,7 @@ const NutritionSnapshot = ({ nutrition }) => {
 
             {calories && (
                 <div style={{ marginBottom: '15px', fontSize: '1.5rem', fontWeight: 'bold' }}>
-                    {calories} <span style={{ fontSize: '1rem', fontWeight: 'normal', color: 'var(--color-text-secondary)' }}>kcal</span>
+                    {String(calories).replace(/\s*kcal\b/i, '')} <span style={{ fontSize: '1rem', fontWeight: 'normal', color: 'var(--color-text-secondary)' }}>kcal</span>
                 </div>
             )}
 
