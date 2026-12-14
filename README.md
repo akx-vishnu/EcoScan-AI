@@ -4,6 +4,16 @@ Photograph a food label and get a health score, an eco score and allergy warning
 
 **Live app: https://ecoscanai-app.vercel.app** (the free server can take about a minute to wake up)
 
+## Preview
+
+| Home | Results |
+| --- | --- |
+| ![Home page](docs/screenshots/home.png) | ![Scan results with health and eco scores](docs/screenshots/results.png) |
+| **History** | **Loading screen** |
+| ![Scan history](docs/screenshots/history.png) | ![Loading screen shown while the server wakes](docs/screenshots/loading.png) |
+
+<sub>Screenshots use made-up sample products.</sub>
+
 ## Features
 
 - **Label scanning**: use the camera or upload a photo, then crop it. Tesseract reads the text and `openai/gpt-oss-120b` on Groq analyses it.
