@@ -89,3 +89,7 @@ Tests: `pip install pytest && pytest tests`
 2. Set `GROQ_API_KEY`, and `DATABASE_URL` to a Postgres connection string such as one from [Neon](https://neon.tech).
    Without `DATABASE_URL` the app runs on SQLite and loses all data on every restart.
 3. The free plan sleeps when idle. To reduce cold starts, point an uptime monitor at `/healthz`.
+
+## License
+
+[MIT](LICENSE). Built by [Akshaj V Nair](https://akshajvnair.vercel.app).
