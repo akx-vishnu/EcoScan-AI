@@ -103,3 +103,5 @@ Tests: `pip install pytest && pytest tests`
 ## License
 
 [MIT](LICENSE). Built by [Akshaj V Nair](https://akshajvnair.vercel.app).
+
+[![GitHub: akx-vishnu](https://img.shields.io/badge/GitHub-akx--vishnu-181717?logo=github)](https://github.com/akx-vishnu)
